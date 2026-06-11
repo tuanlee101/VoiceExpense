@@ -66,6 +66,18 @@ export function getCategory(id) {
 
 export function formatCurrency(value, showSymbol = true) {
   const num = Math.round(Number(value) || 0);
+
+  if (num >= 1000000000) {
+    const ty = (num / 1000000000).toFixed(num % 1000000000 === 0 ? 0 : 1);
+    return `${ty} tỷ`;
+  }
+
+  if (num >= 1000000) {
+    const trieu = (num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1);
+    const formatted = trieu.replace('.', ',');
+    return `${formatted} triệu`;
+  }
+
   const formatted = num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return showSymbol ? `${formatted} ₫` : formatted;
 }
