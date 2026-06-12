@@ -21,6 +21,7 @@ function RootLayout() {
         <Stack.Screen name="edit-transaction" options={{ title: 'Chỉnh sửa giao dịch', presentation: 'modal' }} />
         <Stack.Screen name="all-transactions" options={{ title: 'Lịch sử giao dịch' }} />
         <Stack.Screen name="monthly-report" options={{ title: 'Báo cáo tháng' }} />
+        <Stack.Screen name="accounts" options={{ title: 'Tài khoản' }} />
         <Stack.Screen name="budgets" options={{ title: 'Quản lý ngân sách' }} />
         <Stack.Screen name="categories" options={{ title: 'Danh mục thu chi' }} />
         <Stack.Screen name="export-data" options={{ title: 'Xuất dữ liệu' }} />

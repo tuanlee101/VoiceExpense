@@ -9,7 +9,7 @@ export async function getAllTransactions() {
   return items.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 }
 
-export async function addTransaction({ amount, type, category, note, timestamp }) {
+export async function addTransaction({ amount, type, category, note, timestamp, accountId }) {
   const items = await getAllTransactions();
   const newItem = {
     id: Date.now().toString(36) + '-' + String(Math.random()).slice(2, 6),
@@ -18,6 +18,7 @@ export async function addTransaction({ amount, type, category, note, timestamp }
     type: type || 'expense',
     category: category || 'khac',
     note: note || null,
+    accountId: accountId || 'main',
   };
   items.unshift(newItem);
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(items));

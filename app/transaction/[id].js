@@ -12,12 +12,14 @@ import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, CATEGORIES, formatCurrency, formatDate, useAppTheme } from '../../src/theme';
 import { getTransactionById, deleteTransaction } from '../../src/data/storage';
+import { getAccounts } from '../../src/data/accountStorage';
 
 export default function TransactionDetail() {
   const { colors } = useAppTheme();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [item, setItem] = useState(null);
+  const [accountName, setAccountName] = useState('');
 
   useFocusEffect(
     useCallback(() => {
@@ -29,6 +31,10 @@ export default function TransactionDetail() {
     if (!id) return;
     const data = await getTransactionById(id);
     setItem(data);
+    // Look up account name
+    const accs = await getAccounts();
+    const acc = accs.find((a) => a.id === (data?.accountId || 'main'));
+    setAccountName(acc?.name || 'Tiền mặt');
   }
 
   function confirmDelete() {

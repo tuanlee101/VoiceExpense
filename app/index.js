@@ -16,6 +16,7 @@ import {
 } from '../src/theme';
 import { getSummary } from '../src/data/storage';
 import { applyRecurringTransactions } from '../src/data/recurringStorage';
+import { initAccounts, getActiveAccountId, getAccounts } from '../src/data/accountStorage';
 import ThemeCard from '../src/components/ThemeCard';
 import SummaryPair from '../src/components/SummaryPair';
 import TransactionRow from '../src/components/TransactionRow';
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const { colors, isDark, toggleTheme } = useAppTheme();
   const router = useRouter();
   const [summary, setSummary] = useState(null);
+  const [activeAccount, setActiveAccount] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -35,9 +37,13 @@ export default function Dashboard() {
   );
 
   async function loadData() {
+    await initAccounts();
     await applyRecurringTransactions();
     const data = await getSummary();
     setSummary(data);
+    const activeId = await getActiveAccountId();
+    const accs = await getAccounts();
+    setActiveAccount(accs.find((a) => a.id === activeId) || accs[0]);
   }
 
   async function onRefresh() {
@@ -77,10 +83,10 @@ export default function Dashboard() {
         <View style={styles.topActions}>
           <TouchableOpacity
             style={styles.notifBtn}
-            onPress={() => router.push('/export-data')}
+            onPress={() => router.push('/accounts')}
           >
             <Ionicons
-              name="download-outline"
+              name="wallet-outline"
               size={22}
               color={colors.onSurfaceVariant}
             />
@@ -111,7 +117,9 @@ export default function Dashboard() {
             </View>
             <View style={styles.balanceContent}>
               <View style={styles.balanceHeader}>
-                <Text style={styles.balanceLabel}>Số dư tài khoản</Text>
+                <Text style={styles.balanceLabel}>
+                  Số dư {activeAccount ? activeAccount.name : 'tài khoản'}
+                </Text>
                 <Ionicons name="eye-outline" size={20} color="rgba(255,255,255,0.8)" />
               </View>
               <Text style={styles.balanceAmount}>

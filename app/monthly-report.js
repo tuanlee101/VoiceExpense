@@ -1,20 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, Radius, CATEGORIES, formatCurrency, formatDate, useAppTheme } from '../src/theme';
 import { getMonthlySummary } from '../src/data/storage';
-import PieChart, { PieChartLegend } from '../src/components/PieChart';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const CHART_HEIGHT = 140;
 const MONTHS = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
   'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
@@ -53,11 +49,6 @@ export default function MonthlyReport() {
       setMonth(month + 1);
     }
   }
-
-  const maxDailyAmount = useMemo(() => {
-    if (!data?.dailyTotals?.length) return 1;
-    return Math.max(...data.dailyTotals.map((d) => d.amount), 1);
-  }, [data]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -103,63 +94,6 @@ export default function MonthlyReport() {
               <Text style={styles.transactionCount}>
                 {data.transactionCount} giao dịch trong tháng
               </Text>
-            </View>
-
-            {/* Daily Spending Chart */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Chi tiêu theo ngày</Text>
-              {data.dailyTotals.length === 0 ? (
-                <Text style={styles.emptyText}>Chưa có dữ liệu chi tiêu trong tháng này</Text>
-              ) : (
-                <View style={styles.chartContainer}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View style={styles.chartInner}>
-                      <View style={styles.barChart}>
-                        {data.dailyTotals.map((d, i) => {
-                          const ratio = d.amount / maxDailyAmount;
-                          const day = d.date.slice(8, 10);
-                          const barH = Math.max(ratio * CHART_HEIGHT, 4);
-                          return (
-                            <View key={i} style={styles.barCol}>
-                              <View style={[styles.bar, { height: barH }]} />
-                              <Text style={styles.barLabel}>{parseInt(day)}</Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  </ScrollView>
-                </View>
-              )}
-            </View>
-
-            {/* Category Breakdown — Pie Chart */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Phân bổ theo danh mục</Text>
-              {data.categoryBreakdown.length === 0 ? (
-                <Text style={styles.emptyText}>Chưa có chi tiêu trong tháng này</Text>
-              ) : (
-                <View style={styles.pieContainer}>
-                  <View style={styles.pieChartWrap}>
-                    <PieChart
-                      segments={data.categoryBreakdown.map((cat) => {
-                        const catInfo = CATEGORIES.find((c) => c.id === cat.category) || CATEGORIES[CATEGORIES.length - 1];
-                        return { value: cat.amount, color: catInfo.color, label: catInfo.name };
-                      })}
-                      size={160}
-                      innerRadius={50}
-                    />
-                  </View>
-                  <View style={styles.pieLegend}>
-                    <PieChartLegend
-                      segments={data.categoryBreakdown.map((cat) => {
-                        const catInfo = CATEGORIES.find((c) => c.id === cat.category) || CATEGORIES[CATEGORIES.length - 1];
-                        return { value: cat.amount, color: catInfo.color, label: catInfo.name };
-                      })}
-                    />
-                  </View>
-                </View>
-              )}
             </View>
 
             {/* Average per day */}
@@ -241,38 +175,6 @@ const styles = StyleSheet.create({
   section: { marginBottom: Spacing.lg },
   sectionTitle: { fontSize: 18, fontWeight: '600', color: Colors.onSurface, marginBottom: Spacing.md },
   emptyText: { fontSize: 13, fontWeight: '500', color: Colors.onSurfaceVariant, fontStyle: 'italic' },
-
-  // Chart
-  chartContainer: {
-    backgroundColor: Colors.cardBackground, borderRadius: Radius.lg,
-    borderWidth: 1, borderColor: Colors.cardBorder, padding: Spacing.md,
-  },
-  chartInner: { minWidth: SCREEN_WIDTH - 80, paddingLeft: Spacing.xs },
-  barChart: { flexDirection: 'row', alignItems: 'flex-end', height: CHART_HEIGHT + 24, gap: 3 },
-  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
-  bar: {
-    width: '100%', maxWidth: 20, borderRadius: 4,
-    backgroundColor: Colors.primary + '80', minHeight: 4,
-  },
-  barLabel: { fontSize: 10, fontWeight: '500', color: Colors.onSurfaceVariant, marginTop: 4 },
-
-  // Pie Chart
-  pieContainer: {
-    backgroundColor: Colors.cardBackground,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.cardBorder,
-    padding: Spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.lg,
-  },
-  pieChartWrap: {
-    alignItems: 'center',
-  },
-  pieLegend: {
-    flex: 1,
-  },
 
   // Stats grid
   statsGrid: {

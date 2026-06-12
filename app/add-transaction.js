@@ -26,8 +26,14 @@ export default function AddTransaction() {
   const [parsed, setParsed] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState('');
+  const [selectedAccount, setSelectedAccount] = useState('main');
 
   useEffect(() => {
+    (async () => {
+      const { getActiveAccountId } = await import('../src/data/accountStorage');
+      const id = await getActiveAccountId();
+      setSelectedAccount(id);
+    })();
     startVoiceInput();
     return () => {
       voiceService.destroy();
@@ -101,6 +107,7 @@ export default function AddTransaction() {
       category: parsed.category,
       note: parsed.note,
       timestamp: selectedDate.toISOString(),
+      accountId: selectedAccount,
     });
 
     // Force navigate to root to trigger fresh data load
@@ -120,6 +127,7 @@ export default function AddTransaction() {
       category: manualCategory,
       note: manualNote,
       timestamp: manualDate.toISOString(),
+      accountId: selectedAccount,
     });
 
     router.replace('/');
