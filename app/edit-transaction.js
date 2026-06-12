@@ -123,7 +123,7 @@ export default function EditTransaction() {
         <View style={styles.group}>
           <Text style={styles.label}>Danh mục</Text>
           <View style={styles.catGrid}>
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.filter((c) => c.type === type || c.type === 'both').map((cat) => (
               <TouchableOpacity
                 key={cat.id}
                 style={[styles.catItem, category === cat.id && { backgroundColor: cat.color + '20', borderColor: cat.color }]}

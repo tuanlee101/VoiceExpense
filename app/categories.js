@@ -50,6 +50,7 @@ export default function Categories() {
   const [editName, setEditName] = useState('');
   const [editIcon, setEditIcon] = useState('ellipsis-horizontal-circle');
   const [editColor, setEditColor] = useState('#6B7280');
+  const [editType, setEditType] = useState('expense');
 
   useEffect(() => {
     loadCustom();
@@ -67,6 +68,7 @@ export default function Categories() {
     setEditName('');
     setEditIcon('ellipsis-horizontal-circle');
     setEditColor('#6B7280');
+    setEditType('expense');
     setModalVisible(true);
   }
 
@@ -75,6 +77,8 @@ export default function Categories() {
     setEditName(cat.name);
     setEditIcon(cat.icon);
     setEditColor(cat.color);
+    setEditType(cat.type || 'expense');
+    setEditingCat(cat);
     setModalVisible(true);
   }
 
@@ -108,12 +112,14 @@ export default function Categories() {
         name: trimmedName,
         icon: editIcon,
         color: editColor,
+        type: editType,
       });
     } else {
       await addCustomCategory({
         name: trimmedName,
         icon: editIcon,
         color: editColor,
+        type: editType,
       });
     }
 
@@ -288,6 +294,32 @@ export default function Categories() {
                 ))}
               </View>
             </ScrollView>
+
+            {/* Type Picker */}
+            <Text style={[styles.modalLabel, { color: colors.onSurfaceVariant }]}>Loại danh mục</Text>
+            <View style={styles.typeRow}>
+              <TouchableOpacity
+                style={[styles.typeOption, editType === 'expense' && { backgroundColor: colors.error + '20', borderColor: colors.error }]}
+                onPress={() => setEditType('expense')}
+              >
+                <Ionicons name="arrow-down" size={16} color={editType === 'expense' ? colors.error : colors.onSurfaceVariant} />
+                <Text style={[styles.typeOptionText, { color: editType === 'expense' ? colors.error : colors.onSurfaceVariant }]}>Chi tiêu</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.typeOption, editType === 'income' && { backgroundColor: colors.secondary + '20', borderColor: colors.secondary }]}
+                onPress={() => setEditType('income')}
+              >
+                <Ionicons name="arrow-up" size={16} color={editType === 'income' ? colors.secondary : colors.onSurfaceVariant} />
+                <Text style={[styles.typeOptionText, { color: editType === 'income' ? colors.secondary : colors.onSurfaceVariant }]}>Thu nhập</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.typeOption, editType === 'both' && { backgroundColor: colors.primary + '20', borderColor: colors.primary }]}
+                onPress={() => setEditType('both')}
+              >
+                <Ionicons name="sync-outline" size={16} color={editType === 'both' ? colors.primary : colors.onSurfaceVariant} />
+                <Text style={[styles.typeOptionText, { color: editType === 'both' ? colors.primary : colors.onSurfaceVariant }]}>Cả hai</Text>
+              </TouchableOpacity>
+            </View>
 
             {/* Color Picker */}
             <Text style={[styles.modalLabel, { color: colors.onSurfaceVariant }]}>Màu sắc</Text>
@@ -507,12 +539,33 @@ const styles = StyleSheet.create({
   },
   colorOptionSelected: {
     borderWidth: 3,
-    borderColor: '#ffffff',
+    borderColor: '#fff',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 4,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  typeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  typeOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   previewRow: {
     flexDirection: 'row',

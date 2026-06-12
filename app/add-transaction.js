@@ -27,12 +27,15 @@ export default function AddTransaction() {
   const [isRecording, setIsRecording] = useState(false);
   const [error, setError] = useState('');
   const [selectedAccount, setSelectedAccount] = useState('main');
+  const [accounts, setAccounts] = useState([]);
 
   useEffect(() => {
     (async () => {
-      const { getActiveAccountId } = await import('../src/data/accountStorage');
+      const { getActiveAccountId, getAccounts } = await import('../src/data/accountStorage');
       const id = await getActiveAccountId();
       setSelectedAccount(id);
+      const accs = await getAccounts();
+      setAccounts(accs);
     })();
     startVoiceInput();
     return () => {
@@ -227,6 +230,34 @@ export default function AddTransaction() {
             />
           </View>
 
+          {/* Account Selector */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Tài khoản</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.accRow}>
+                {accounts.map((acc) => {
+                  const isSelected = selectedAccount === acc.id;
+                  return (
+                    <TouchableOpacity
+                      key={acc.id}
+                      style={[
+                        styles.accChip,
+                        { borderColor: isSelected ? acc.color : colors.outlineVariant },
+                        isSelected && { backgroundColor: acc.color + '20' },
+                      ]}
+                      onPress={() => setSelectedAccount(acc.id)}
+                    >
+                      <Ionicons name={acc.icon} size={16} color={isSelected ? acc.color : colors.onSurfaceVariant} />
+                      <Text style={[styles.accChipText, { color: isSelected ? acc.color : colors.onSurfaceVariant }]}>
+                        {acc.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+
           <View style={styles.actionRow}>
             <TouchableOpacity style={styles.retryBtn} onPress={retryVoice}>
               <Ionicons name="mic-outline" size={20} color={colors.primary} />
@@ -304,7 +335,7 @@ export default function AddTransaction() {
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>Danh mục</Text>
           <View style={styles.categoryGrid}>
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.filter((c) => c.type === manualType || c.type === 'both').map((cat) => (
               <TouchableOpacity
                 key={cat.id}
                 style={[
@@ -348,6 +379,34 @@ export default function AddTransaction() {
             onDateChange={setManualDate}
             label="Ngày giao dịch"
           />
+        </View>
+
+        {/* Account Selector */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.inputLabel}>Tài khoản</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.accRow}>
+              {accounts.map((acc) => {
+                const isSelected = selectedAccount === acc.id;
+                return (
+                  <TouchableOpacity
+                    key={acc.id}
+                    style={[
+                      styles.accChip,
+                      { borderColor: isSelected ? acc.color : colors.outlineVariant },
+                      isSelected && { backgroundColor: acc.color + '20' },
+                    ]}
+                    onPress={() => setSelectedAccount(acc.id)}
+                  >
+                    <Ionicons name={acc.icon} size={16} color={isSelected ? acc.color : colors.onSurfaceVariant} />
+                    <Text style={[styles.accChipText, { color: isSelected ? acc.color : colors.onSurfaceVariant }]}>
+                      {acc.name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </ScrollView>
         </View>
 
         <TouchableOpacity style={styles.saveBtn} onPress={handleSaveManual}>
@@ -602,6 +661,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.onSurfaceVariant,
     marginBottom: Spacing.sm,
+  },
+  accRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingVertical: 2,
+  },
+  accChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  accChipText: {
+    fontSize: 13,
+    fontWeight: '500',
   },
   amountInput: {
     borderWidth: 1,

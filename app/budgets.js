@@ -176,7 +176,7 @@ export default function Budgets() {
               </Text>
             </View>
 
-            {CATEGORIES.map((cat) => {
+            {CATEGORIES.filter((c) => c.type === 'expense' || c.type === 'both').map((cat) => {
               const b = getBudgetForCategory(cat.id);
               const hasLimit = getBudgetAmount(cat.id) > 0;
               const isOverBudget = b && b.percent >= 1;

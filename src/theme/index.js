@@ -49,19 +49,23 @@ export function shadowStyle(colors, level = 1) {
 }
 
 export const CATEGORIES = [
-  { id: 'an-uong', name: 'Ăn uống', icon: 'restaurant', color: '#F97316' },
-  { id: 'di-lai', name: 'Di lại', icon: 'car', color: '#3B82F6' },
-  { id: 'mua-sam', name: 'Mua sắm', icon: 'bag', color: '#A855F7' },
-  { id: 'giai-tri', name: 'Giải trí', icon: 'tv', color: '#EC4899' },
-  { id: 'hoa-don', name: 'Hóa đơn', icon: 'document-text', color: '#EF4444' },
-  { id: 'suc-khoe', name: 'Sức khỏe', icon: 'heart', color: '#22C55E' },
-  { id: 'giao-duc', name: 'Giáo dục', icon: 'book', color: '#6366F1' },
-  { id: 'luong', name: 'Lương', icon: 'cash', color: '#22C55E' },
-  { id: 'khac', name: 'Khác', icon: 'ellipsis-horizontal-circle', color: '#6B7280' },
+  { id: 'an-uong', name: 'Ăn uống', icon: 'restaurant', color: '#F97316', type: 'expense' },
+  { id: 'di-lai', name: 'Di lại', icon: 'car', color: '#3B82F6', type: 'expense' },
+  { id: 'mua-sam', name: 'Mua sắm', icon: 'bag', color: '#A855F7', type: 'expense' },
+  { id: 'giai-tri', name: 'Giải trí', icon: 'tv', color: '#EC4899', type: 'expense' },
+  { id: 'hoa-don', name: 'Hóa đơn', icon: 'document-text', color: '#EF4444', type: 'expense' },
+  { id: 'suc-khoe', name: 'Sức khỏe', icon: 'heart', color: '#22C55E', type: 'expense' },
+  { id: 'giao-duc', name: 'Giáo dục', icon: 'book', color: '#6366F1', type: 'expense' },
+  { id: 'luong', name: 'Lương', icon: 'cash', color: '#22C55E', type: 'income' },
+  { id: 'khac', name: 'Khác', icon: 'ellipsis-horizontal-circle', color: '#6B7280', type: 'both' },
 ];
 
 export function getCategory(id) {
   return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1];
+}
+
+export function getCategoriesByType(type) {
+  return CATEGORIES.filter((c) => c.type === type || c.type === 'both');
 }
 
 export function formatCurrency(value, showSymbol = true) {

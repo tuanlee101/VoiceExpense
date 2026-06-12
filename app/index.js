@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -16,7 +17,7 @@ import {
 } from '../src/theme';
 import { getSummary } from '../src/data/storage';
 import { applyRecurringTransactions } from '../src/data/recurringStorage';
-import { initAccounts, getActiveAccountId, getAccounts } from '../src/data/accountStorage';
+import { initAccounts, getActiveAccountId, getAccounts, setActiveAccountId } from '../src/data/accountStorage';
 import ThemeCard from '../src/components/ThemeCard';
 import SummaryPair from '../src/components/SummaryPair';
 import TransactionRow from '../src/components/TransactionRow';
@@ -28,7 +29,14 @@ export default function Dashboard() {
   const router = useRouter();
   const [summary, setSummary] = useState(null);
   const [activeAccount, setActiveAccount] = useState(null);
+  const [allAccounts, setAllAccounts] = useState([]);
+  const [accountBalances, setAccountBalances] = useState({});
+  const [accMonthlySpending, setAccMonthlySpending] = useState({});
+  const [activeIndex, setActiveIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const scrollRef = useRef(null);
+  const CARD_WIDTH = Dimensions.get('window').width - 2 * Spacing.marginMobile;
+  const CARD_MARGIN = Spacing.sm;
 
   useFocusEffect(
     useCallback(() => {
@@ -41,9 +49,33 @@ export default function Dashboard() {
     await applyRecurringTransactions();
     const data = await getSummary();
     setSummary(data);
-    const activeId = await getActiveAccountId();
+
     const accs = await getAccounts();
-    setActiveAccount(accs.find((a) => a.id === activeId) || accs[0]);
+    setAllAccounts(accs);
+
+    // Calculate balance for each account
+    const { getAllTransactions } = await import('../src/data/storage');
+    const txns = await getAllTransactions();
+    const balances = {};
+    const accMonthlySpending = {};
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    for (const acc of accs) {
+      const accTxns = txns.filter((t) => (t.accountId || 'main') === acc.id);
+      const income = accTxns.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = accTxns.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      balances[acc.id] = (acc.initialBalance || 0) + income - expense;
+      // This month's spending for this account
+      accMonthlySpending[acc.id] = accTxns
+        .filter((t) => t.type === 'expense' && t.timestamp.startsWith(thisMonth))
+        .reduce((s, t) => s + t.amount, 0);
+    }
+    setAccountBalances(balances);
+    setAccMonthlySpending(accMonthlySpending);
+
+    const activeId = await getActiveAccountId();
+    const idx = accs.findIndex((a) => a.id === activeId);
+    setActiveIndex(idx >= 0 ? idx : 0);
+    setActiveAccount(accs[idx >= 0 ? idx : 0]);
   }
 
   async function onRefresh() {
@@ -108,71 +140,95 @@ export default function Dashboard() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
-        {/* Account Balance Card */}
-        <TouchableOpacity activeOpacity={0.95}>
-          <View style={styles.balanceCard}>
-            <View style={styles.balanceDecor}>
-              <View style={styles.circle1} />
-              <View style={styles.circle2} />
-            </View>
-            <View style={styles.balanceContent}>
-              <View style={styles.balanceHeader}>
-                <Text style={styles.balanceLabel}>
-                  Số dư {activeAccount ? activeAccount.name : 'tài khoản'}
-                </Text>
-                <Ionicons name="eye-outline" size={20} color="rgba(255,255,255,0.8)" />
-              </View>
-              <Text style={styles.balanceAmount}>
-                {summary ? formatCurrency(summary.balance) : '---'}
-              </Text>
-              <View style={styles.balanceRow}>
-                <View style={styles.balanceMetric}>
-                  <Text style={styles.metricLabel}>Đã chi</Text>
-                  <Text style={styles.metricValue}>
-                    {summary ? formatCurrency(summary.thisMonthExpense) : '---'}
-                  </Text>
+        {/* Account Carousel */}
+        <ScrollView
+          horizontal
+          pagingEnabled={false}
+          snapToInterval={CARD_WIDTH + CARD_MARGIN}
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.carouselContent}
+          ref={scrollRef}
+          onMomentumScrollEnd={(e) => {
+            const idx = Math.round(e.nativeEvent.contentOffset.x / (CARD_WIDTH + CARD_MARGIN));
+            if (idx !== activeIndex && allAccounts[idx]) {
+              setActiveIndex(idx);
+              setActiveAccount(allAccounts[idx]);
+              setActiveAccountId(allAccounts[idx].id);
+            }
+          }}
+        >
+          {allAccounts.map((acc, i) => {
+            const balance = accountBalances[acc.id] || 0;
+            const thisMonthExpense = accMonthlySpending[acc.id] || 0;
+            const limit = Math.max(Math.round(balance * 0.3), 2000000);
+            const remaining = Math.max(limit - thisMonthExpense, 0);
+
+            return (
+              <TouchableOpacity
+                key={acc.id}
+                activeOpacity={0.95}
+                onPress={() => {
+                  // Scroll to this account
+                  scrollRef.current?.scrollTo({ x: i * (CARD_WIDTH + CARD_MARGIN), animated: true });
+                  setActiveIndex(i);
+                  setActiveAccount(acc);
+                  setActiveAccountId(acc.id);
+                }}
+                style={[styles.balanceCard, { width: CARD_WIDTH, marginRight: i < allAccounts.length - 1 ? CARD_MARGIN : 0 }]}
+              >
+                <View style={styles.balanceDecor}>
+                  <View style={styles.circle1} />
+                  <View style={styles.circle2} />
                 </View>
-                <View style={styles.balanceMetric}>
-                  <Text style={styles.metricLabel}>Hạn mức</Text>
-                  <Text style={styles.metricValue}>
-                    {summary ? formatCurrency(summary.spendingLimit) : '---'}
-                  </Text>
-                </View>
-                <View style={styles.balanceMetric}>
-                  <Text style={styles.metricLabel}>Còn lại</Text>
-                  <Text style={[styles.metricValue, { color: (summary?.spendingRemaining || 0) > 0 ? '#4edea3' : '#ffb95f' }]}>
-                    {summary ? formatCurrency(summary.spendingRemaining) : '---'}
-                  </Text>
-                </View>
-              </View>
-              {summary && (
-                <View style={styles.limitTrack}>
-                  <View style={styles.limitTrackBg}>
-                    <View
-                      style={[
-                        styles.limitTrackFill,
-                        {
-                          width: `${Math.min((summary.thisMonthExpense / summary.spendingLimit) * 100, 100)}%`,
-                          backgroundColor:
-                            summary.thisMonthExpense / summary.spendingLimit >= 0.8
-                              ? '#ffb95f'
-                              : summary.thisMonthExpense / summary.spendingLimit >= 1
-                              ? '#ff8a8a'
-                              : 'rgba(255,255,255,0.5)',
-                        },
-                      ]}
-                    />
+                <View style={styles.balanceContent}>
+                  <View style={styles.balanceHeader}>
+                    <Text style={styles.balanceLabel}>Số dư {acc.name}</Text>
+                    <Ionicons name={acc.icon} size={20} color={acc.color} />
                   </View>
-                  <Text style={styles.limitTrackText}>
-                    {summary.dailyBudget > 0
-                      ? `Còn ${formatCurrency(summary.dailyBudget)}/ngày`
-                      : 'Đã vượt hạn mức!'}
+                  <Text style={styles.balanceAmount}>
+                    {formatCurrency(balance)}
                   </Text>
+                  <View style={styles.balanceRow}>
+                    <View style={styles.balanceMetric}>
+                      <Text style={styles.metricLabel}>Đã chi</Text>
+                      <Text style={styles.metricValue}>
+                        {formatCurrency(thisMonthExpense)}
+                      </Text>
+                    </View>
+                    <View style={styles.balanceMetric}>
+                      <Text style={styles.metricLabel}>Hạn mức</Text>
+                      <Text style={styles.metricValue}>
+                        {formatCurrency(limit)}
+                      </Text>
+                    </View>
+                    <View style={styles.balanceMetric}>
+                      <Text style={styles.metricLabel}>Còn lại</Text>
+                      <Text style={[styles.metricValue, { color: remaining > 0 ? '#4edea3' : '#ffb95f' }]}>
+                        {formatCurrency(remaining)}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-              )}
-            </View>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Page Dots */}
+        {allAccounts.length > 1 && (
+          <View style={styles.dotsRow}>
+            {allAccounts.map((_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.dot,
+                  { backgroundColor: i === activeIndex ? Colors.primary : Colors.outlineVariant },
+                ]}
+              />
+            ))}
           </View>
-        </TouchableOpacity>
+        )}
 
         {/* Income/Expense Summary */}
         <ThemeCard style={styles.summaryCard}>
@@ -350,7 +406,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderRadius: Radius.xl,
     padding: Spacing.lg,
-    marginBottom: Spacing.lg,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -418,25 +473,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.white,
   },
-  limitTrack: {
-    marginTop: Spacing.md,
+  // Carousel
+  carouselContent: {
+    paddingLeft: 0,
+    marginBottom: Spacing.sm,
   },
-  limitTrackBg: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    overflow: 'hidden',
-    marginBottom: 4,
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: Spacing.md,
   },
-  limitTrackFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  limitTrackText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.7)',
-    textAlign: 'right',
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   // Summary Card
   summaryCard: {

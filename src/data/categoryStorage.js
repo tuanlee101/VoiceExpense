@@ -23,13 +23,14 @@ export async function getCustomCategories() {
   return json ? JSON.parse(json) : [];
 }
 
-export async function addCustomCategory({ name, icon, color }) {
+export async function addCustomCategory({ name, icon, color, type }) {
   const all = await getCustomCategories();
   const newCat = {
     id: 'custom-' + Date.now().toString(36) + '-' + String(Math.random()).slice(2, 6),
     name,
     icon: icon || 'ellipsis-horizontal-circle',
     color: color || '#6B7280',
+    type: type || 'expense',
   };
   all.push(newCat);
   await AsyncStorage.setItem(CAT_KEY, JSON.stringify(all));
@@ -53,15 +54,15 @@ export async function deleteCustomCategory(id) {
 export async function getMergedCategories() {
   const custom = await getCustomCategories();
   const defaults = [
-    { id: 'an-uong', name: 'Ăn uống', icon: 'restaurant', color: '#F97316' },
-    { id: 'di-lai', name: 'Di lại', icon: 'car', color: '#3B82F6' },
-    { id: 'mua-sam', name: 'Mua sắm', icon: 'bag', color: '#A855F7' },
-    { id: 'giai-tri', name: 'Giải trí', icon: 'tv', color: '#EC4899' },
-    { id: 'hoa-don', name: 'Hóa đơn', icon: 'document-text', color: '#EF4444' },
-    { id: 'suc-khoe', name: 'Sức khỏe', icon: 'heart', color: '#22C55E' },
-    { id: 'giao-duc', name: 'Giáo dục', icon: 'book', color: '#6366F1' },
-    { id: 'luong', name: 'Lương', icon: 'cash', color: '#22C55E' },
-    { id: 'khac', name: 'Khác', icon: 'ellipsis-horizontal-circle', color: '#6B7280' },
+    { id: 'an-uong', name: 'Ăn uống', icon: 'restaurant', color: '#F97316', type: 'expense' },
+    { id: 'di-lai', name: 'Di lại', icon: 'car', color: '#3B82F6', type: 'expense' },
+    { id: 'mua-sam', name: 'Mua sắm', icon: 'bag', color: '#A855F7', type: 'expense' },
+    { id: 'giai-tri', name: 'Giải trí', icon: 'tv', color: '#EC4899', type: 'expense' },
+    { id: 'hoa-don', name: 'Hóa đơn', icon: 'document-text', color: '#EF4444', type: 'expense' },
+    { id: 'suc-khoe', name: 'Sức khỏe', icon: 'heart', color: '#22C55E', type: 'expense' },
+    { id: 'giao-duc', name: 'Giáo dục', icon: 'book', color: '#6366F1', type: 'expense' },
+    { id: 'luong', name: 'Lương', icon: 'cash', color: '#22C55E', type: 'income' },
+    { id: 'khac', name: 'Khác', icon: 'ellipsis-horizontal-circle', color: '#6B7280', type: 'both' },
   ];
   return [...defaults, ...custom];
 }
